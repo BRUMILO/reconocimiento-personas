@@ -1,0 +1,14 @@
+# Python 3.12
+
+# Modelo de reconocimiento
+torch==2.8.0
+torchvision==0.23.0
+
+# Detección de rostros, video e interfaz
+mediapipe==0.10.21
+opencv-contrib-python==4.11.0.86
+
+# Utilidades
+numpy==1.26.4
+Pillow==11.3.0
+PyYAML==6.0.2

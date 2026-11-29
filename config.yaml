@@ -1,0 +1,16 @@
+# Parámetros configurables de la aplicación
+
+modelo:
+  ruta: models/modelo.pt
+  # Confianza mínima para aceptar una identidad; por debajo se muestra "Desconocido".
+  # null = usar el umbral guardado dentro del modelo exportado por el notebook.
+  umbral: null
+
+camara:
+  indice: 0
+
+detector:
+  confianza_minima: 0.5
+  # Margen añadido alrededor de la caja del rostro (proporción de su tamaño).
+  # Debe ser el mismo al armar el dataset y al ejecutar la aplicación.
+  margen: 0.2
