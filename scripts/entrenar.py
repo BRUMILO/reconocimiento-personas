@@ -123,6 +123,9 @@ def revisar_dataset(dataset: Path):
         raise SystemExit("\nNo se puede entrenar:\n  - " + "\n  - ".join(problemas))
 
     # Requisitos de la tarea: no impiden entrenar, pero conviene saberlo
+    if any("-bloque" in ruta.stem for ruta in listar_imagenes(dataset)):
+        print("  AVISO: hay particiones tomadas de bloques de una misma grabación; "
+              "las métricas pueden ser optimistas.")
     if len(personas) < MINIMO_PERSONAS:
         print(f"  AVISO: la tarea pide al menos {MINIMO_PERSONAS} personas.")
     for persona in personas:

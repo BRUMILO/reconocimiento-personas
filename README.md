@@ -119,6 +119,12 @@ python scripts/capturar_rostros.py --video data/videos/visitas.mp4 --desconocido
 
 Los nombres se escriben sin tildes ni `ñ`. Con `--cada N` se analiza 1 de cada N cuadros (10 por defecto). Conviene revisar las imágenes y borrar las que no sean un rostro correcto.
 
+### Dividir fotos
+
+```powershell
+python scripts/dividir_fotos.py --fotos data/fotos/ana_1_fotos --persona ana --sesion 1
+```
+
 ## Entrenar
 
 ```powershell
@@ -153,7 +159,7 @@ _enlace pendiente_
 
 ## Limitaciones conocidas
 
-_pendiente_
+- Cada persona tiene una sola grabación, dividida en bloques consecutivos. Entrenamiento, validación y prueba comparten luz, fondo y ropa, así que las métricas pueden ser optimistas y el reconocimiento puede empeorar en otras condiciones.
 
 ## Nota de privacidad
 
