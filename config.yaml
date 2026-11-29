@@ -44,6 +44,6 @@ entrenamiento:
   # MobileNetV3 trae 0.01, demasiado lento con pocas imágenes. null = valor original del modelo.
   momento_batchnorm: 0.1
   semilla: 42
-  trabajadores: 4                   # procesos que cargan imágenes en paralelo
+  trabajadores: 2                   # procesos que cargan imágenes en paralelo
   # Umbral que se guarda si no hay rostros desconocidos con los que calibrarlo.
   umbral_por_defecto: 0.8

@@ -1,7 +1,7 @@
 """Arquitecturas preentrenadas y su ajuste para fine-tuning.
 
-Sigue las secciones 6.1 y 6.2 del notebook de clase. Lo comparten el
-entrenamiento y la aplicación, para reconstruir exactamente el mismo modelo.
+Lo comparten el entrenamiento y la aplicación, para reconstruir exactamente
+el mismo modelo.
 """
 
 from torch import nn

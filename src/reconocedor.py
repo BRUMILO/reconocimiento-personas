@@ -21,7 +21,7 @@ DESVIACION = [0.229, 0.224, 0.225]
 
 
 def construir_transformaciones(tamano: int = 224, aumentos: bool = True):
-    """Devuelve las transformaciones (entrenamiento, evaluación) del notebook de clase.
+    """Devuelve las transformaciones (entrenamiento, evaluación).
 
     La de evaluación es determinista: se usa en validación, prueba y en la aplicación.
     """

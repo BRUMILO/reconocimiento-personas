@@ -1,7 +1,6 @@
 """Entrenamiento local del modelo de reconocimiento, con la GPU si está disponible.
 
-Sigue el motor de entrenamiento del notebook de clase (sección 6). Antes de
-empezar muestra el hardware detectado y pide confirmación.
+Antes de empezar muestra el hardware detectado y pide confirmación.
 
 Ejemplos (desde la raíz del proyecto):
     python scripts/entrenar.py
