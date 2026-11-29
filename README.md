@@ -48,6 +48,7 @@ reconocimiento-personas/
 ├── models/                 # aquí se coloca el modelo (no se sube)
 └── data/                   # dataset local (no se sube)
     ├── videos/
+    ├── fotos/
     ├── dataset/            # train/ val/ test/, una carpeta por persona
     └── desconocidos/
 ```
@@ -96,7 +97,7 @@ Requisitos: Python 3.12 y una cámara web. Comandos para PowerShell, desde la ra
 
 ## Crear el dataset
 
-Cada grabación es una sesión y va completa a una sola partición (`train`, `val` o `test`). Los videos se guardan en `data/videos/`.
+Cada grabación es una sesión y va completa a una sola partición (`train`, `val` o `test`). Los videos se guardan en `data/videos/` y las fotos en `data/fotos/`.
 
 Rostros de una persona registrada, desde un video:
 
@@ -107,7 +108,7 @@ python scripts/capturar_rostros.py --video data/videos/ana_1.mp4 --persona ana -
 Desde una carpeta de fotos:
 
 ```powershell
-python scripts/capturar_rostros.py --fotos data/videos/ana_fotos --persona ana --sesion 2 --particion val
+python scripts/capturar_rostros.py --fotos data/fotos/ana_fotos --persona ana --sesion 2 --particion val
 ```
 
 Rostros de personas no registradas, para calibrar el umbral:

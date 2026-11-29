@@ -5,7 +5,7 @@ Cada video es una sesión de grabación y va completo a una sola partición
 
 Ejemplos (desde la raíz del proyecto):
     python scripts/capturar_rostros.py --video data/videos/ana_1.mp4 --persona ana --sesion 1 --particion train
-    python scripts/capturar_rostros.py --fotos data/videos/ana_fotos --persona ana --sesion 2 --particion val
+    python scripts/capturar_rostros.py --fotos data/fotos/ana_fotos --persona ana --sesion 2 --particion val
     python scripts/capturar_rostros.py --video data/videos/visitas.mp4 --desconocido --sesion 1
 """
 
