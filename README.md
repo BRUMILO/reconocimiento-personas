@@ -132,6 +132,12 @@ Los parámetros están en la sección `entrenamiento` de `config.yaml` y varios 
 python scripts/entrenar.py --arquitectura efficientnet_b0 --salida models/exp_efficientnet.pt
 ```
 
+### En Google Colab
+
+1. Subir a Google Drive una carpeta `reconocimiento_personas` que contenga `dataset/` (con `train/`, `val/` y `test/`) y `desconocidos/`.
+2. Abrir `notebooks/entrenamiento.ipynb` en Colab y activar la GPU en "Entorno de ejecución", "Cambiar tipo de entorno de ejecución".
+3. Ejecutar todas las celdas. El modelo queda en la misma carpeta de Drive como `modelo.pt`.
+
 ## Modelo entrenado
 
 El modelo no está en el repositorio. Descargar `modelo.pt` desde la carpeta de Drive compartida con el docente (_enlace pendiente_) y colocarlo en `models/modelo.pt`.
