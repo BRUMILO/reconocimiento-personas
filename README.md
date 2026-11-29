@@ -29,17 +29,23 @@ Por cada fotograma del video:
 reconocimiento-personas/
 ├── README.md
 ├── requirements.txt
+├── requirements-cuda.txt   # PyTorch para tarjetas NVIDIA (opcional)
 ├── config.yaml             # parámetros configurables
 ├── .gitignore
 ├── notebooks/
-│   └── entrenamiento.ipynb
+│   ├── entrenamiento.ipynb
+│   └── TL_CNN_Vision_Clase_1.ipynb  # notebook de clase usado como base
 ├── src/
 │   ├── detector.py         # detección y recorte de rostros
 │   ├── reconocedor.py      # carga del modelo, preprocesamiento y predicción con umbral
-│   └── app.py              # captura de video, visualización y FPS
+│   ├── app.py              # captura de video, visualización y FPS
+│   ├── modelo.py           # arquitecturas y estrategias de congelado
+│   ├── hardware.py         # detección de GPU y menú de entrenamiento
+│   └── configuracion.py    # lectura de config.yaml
 ├── scripts/
-│   └── capturar_rostros.py # extracción de rostros desde video
-├── models/                 # aquí se coloca el modelo descargado (no se sube)
+│   ├── capturar_rostros.py # extracción de rostros desde video o fotos
+│   └── entrenar.py         # entrenamiento local con GPU o CPU
+├── models/                 # aquí se coloca el modelo (no se sube)
 └── data/                   # dataset local (no se sube)
     ├── videos/
     ├── dataset/            # train/ val/ test/, una carpeta por persona
@@ -66,19 +72,65 @@ Requisitos: Python 3.12 y una cámara web. Comandos para PowerShell, desde la ra
    .\.venv\Scripts\Activate.ps1
    ```
 
-3. Instalar las dependencias:
+3. Solo con tarjeta NVIDIA: instalar primero PyTorch con CUDA (descarga de unos 3,3 GB):
+
+   ```powershell
+   pip install -r requirements-cuda.txt
+   ```
+
+4. Instalar las dependencias:
 
    ```powershell
    pip install -r requirements.txt
    ```
 
-4. Descargar el modelo (ver la siguiente sección).
+5. Descargar el modelo (ver [Modelo entrenado](#modelo-entrenado)).
 
-5. Ejecutar la aplicación:
+6. Ejecutar la aplicación (se cierra con la tecla `q` o `Esc`):
 
    ```powershell
    python src/app.py
    ```
+
+   Si no hay un modelo en `models/modelo.pt`, la aplicación solo detecta los rostros.
+
+## Crear el dataset
+
+Cada grabación es una sesión y va completa a una sola partición (`train`, `val` o `test`). Los videos se guardan en `data/videos/`.
+
+Rostros de una persona registrada, desde un video:
+
+```powershell
+python scripts/capturar_rostros.py --video data/videos/ana_1.mp4 --persona ana --sesion 1 --particion train
+```
+
+Desde una carpeta de fotos:
+
+```powershell
+python scripts/capturar_rostros.py --fotos data/videos/ana_fotos --persona ana --sesion 2 --particion val
+```
+
+Rostros de personas no registradas, para calibrar el umbral:
+
+```powershell
+python scripts/capturar_rostros.py --video data/videos/visitas.mp4 --desconocido --sesion 1
+```
+
+Los nombres se escriben sin tildes ni `ñ`. Con `--cada N` se analiza 1 de cada N cuadros (10 por defecto). Conviene revisar las imágenes y borrar las que no sean un rostro correcto.
+
+## Entrenar
+
+```powershell
+python scripts/entrenar.py
+```
+
+El programa muestra el hardware detectado (GPU o procesador) y pregunta si continuar o cancelar. Usa las carpetas `train/` y `val/`, calibra el umbral con `data/desconocidos/` y guarda el modelo en `models/modelo.pt`. El conjunto `test/` no se usa en este paso.
+
+Los parámetros están en la sección `entrenamiento` de `config.yaml` y varios se pueden cambiar al ejecutar:
+
+```powershell
+python scripts/entrenar.py --arquitectura efficientnet_b0 --salida models/exp_efficientnet.pt
+```
 
 ## Modelo entrenado
 
@@ -86,7 +138,7 @@ El modelo no está en el repositorio. Descargar `modelo.pt` desde la carpeta de 
 
 ## Configuración
 
-La ruta del modelo, el umbral, el índice de la cámara y los parámetros del detector se cambian en `config.yaml`.
+La ruta del modelo, el umbral, la cámara, el detector y el entrenamiento se cambian en `config.yaml`. La aplicación también acepta `--modelo`, `--umbral`, `--camara` y `--video`.
 
 ## Video demostrativo
 
