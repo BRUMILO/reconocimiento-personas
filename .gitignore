@@ -19,6 +19,8 @@ __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
 
+notebooks/entrenamiento_copia.ipynb
+
 .env
 
 .vscode/
