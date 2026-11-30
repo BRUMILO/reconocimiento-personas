@@ -1,10 +1,8 @@
 # Reconocimiento de personas en video en vivo
 
-> Proyecto en construcción.
-
 ## Descripción
 
-Aplicación que detecta los rostros del video de una cámara e identifica a qué integrante del equipo pertenece cada uno, o indica «Desconocido» si no está registrado. Usa un modelo preentrenado ajustado mediante fine-tuning y una ventana de OpenCV que muestra el video en vivo.
+Aplicación que detecta los rostros del video de una cámara e identifica a qué persona registrada pertenece cada uno, o indica "Desconocido" si no está registrada. Usa un modelo preentrenado ajustado mediante fine-tuning y una ventana de OpenCV que muestra el video en vivo.
 
 Asignatura: Análisis, Procesamiento y Aplicación de IA · Séptimo A · PUCE Sede Ambato  
 Docente: Ing. Alex Mora Parra, Mgtr.
@@ -12,7 +10,7 @@ Docente: Ing. Alex Mora Parra, Mgtr.
 ## Integrantes
 
 - Emilio Jiménez
-- Joaaquín Bermeo
+- Joaquín Bermeo
 
 ## Arquitectura del sistema
 
@@ -21,7 +19,7 @@ Por cada fotograma del video:
 1. **Captura:** lectura continua de la cámara web (OpenCV).
 2. **Detección de rostros:** localización y recorte de cada cara (`src/detector.py`).
 3. **Reconocimiento:** clasificación de cada recorte con el modelo ajustado (`src/reconocedor.py`).
-4. **Visualización:** caja, nombre, confianza y FPS en una ventana de OpenCV (`src/app.py`).
+4. **Visualización:** caja, nombre, confianza y FPS en una ventana de OpenCV (`src/app.py` y `src/interfaz.py`).
 
 ## Estructura del proyecto
 
@@ -44,19 +42,59 @@ reconocimiento-personas/
 │   ├── hardware.py         # detección de GPU y menú de entrenamiento
 │   └── configuracion.py    # lectura de config.yaml
 ├── scripts/
+│   ├── tomar_fotos.py      # captura de fotos con la cámara
 │   ├── capturar_rostros.py # extracción de rostros desde video o fotos
+│   ├── dividir_fotos.py    # división de una grabación en bloques
 │   └── entrenar.py         # entrenamiento local con GPU o CPU
 ├── models/                 # aquí se coloca el modelo (no se sube)
 └── data/                   # dataset local (no se sube)
     ├── videos/
     ├── fotos/
     ├── dataset/            # train/ val/ test/, una carpeta por persona
+    ├── dataset_combinado2/ # dataset del modelo final
     └── desconocidos/
 ```
 
 ## Modelo y resultados principales
 
-_pendiente_
+El modelo final es MobileNetV3-Large preentrenado en ImageNet, con fine-tuning parcial y una cabeza nueva de 4 salidas (4 207 156 parámetros, de los cuales 3 414 668 se entrenan). Se eligió por su bajo costo, porque cada rostro de cada fotograma pasa por el modelo.
+
+| Parámetro | Valor |
+|---|---|
+| Entrada | 224 x 224 con la normalización de ImageNet |
+| Aumento, solo en entrenamiento | Recorte aleatorio, espejo, brillo, contraste, saturación y rotación |
+| Épocas | Máximo 20, con early stopping de paciencia 8 |
+| Learning rate | 0.0005 en la cabeza y 0.0003 en el backbone |
+| Optimizador y scheduler | AdamW (weight decay 0.0001) y OneCycle |
+| Regularización | Dropout 0.3 y label smoothing 0.1 |
+| Tamaño de lote | 32 |
+
+Se usaron 4 personas registradas (613 imágenes de entrenamiento, 229 de validación y 231 de prueba) y 33 rostros de 6 personas no registradas.
+
+### Experimentos en validación
+
+| Experimento | Qué cambia | Exactitud | Pérdida |
+|---|---|---|---|
+| Base | Línea base | 99.6 % | 0.368 |
+| E1 | Solo se entrena la cabeza | 99.1 % | 0.382 |
+| E2 | Learning rate del backbone 0.001 | 100 % | 0.356 |
+| E3 | Sin aumento de datos | 99.6 % | 0.373 |
+| E4 | EfficientNet-B0 | 100 % | 0.368 |
+| C1, el final | Más épocas, otros learning rate y más dropout | 100 % | 0.356 |
+
+C1 y E2 empatan en validación. Se eligió C1 por su comportamiento en las pruebas en vivo, como se explica en el notebook.
+
+### Resultado final
+
+| Medida | Valor |
+|---|---|
+| Personas confundidas en prueba | Ninguna en 231 imágenes |
+| Umbral de "Desconocido" | 0.80 |
+| Registrados rechazados | 0.4 % en validación y 0.9 % en prueba |
+| Desconocidos aceptados | 0 de 33 |
+| Velocidad de la aplicación | Entre 25 y 30 FPS a 1280 x 720 con una RTX 3070 Laptop |
+
+Estas cifras son optimistas por las razones descritas en [Limitaciones conocidas](#limitaciones-conocidas).
 
 ## Instalación y ejecución
 
@@ -98,7 +136,13 @@ Requisitos: Python 3.12 y una cámara web. Comandos para PowerShell, desde la ra
 
 ## Crear el dataset
 
-Cada grabación es una sesión y va completa a una sola partición (`train`, `val` o `test`). Los videos se guardan en `data/videos/` y las fotos en `data/fotos/`.
+Los videos se guardan en `data/videos/` y las fotos en `data/fotos/`. Lo recomendado es que cada grabación sea una sesión y vaya completa a una sola partición (`train`, `val` o `test`).
+
+Tomar fotos con la cámara, una por segundo:
+
+```powershell
+python scripts/tomar_fotos.py --persona ana --sesion 1 --cantidad 80
+```
 
 Rostros de una persona registrada, desde un video:
 
@@ -122,22 +166,36 @@ Los nombres se escriben sin tildes ni `ñ`. Con `--cada N` se analiza 1 de cada 
 
 ### Dividir fotos
 
+Cuando una sola grabación debe repartirse entre las tres particiones, sus fotos se dividen en bloques consecutivos (cerca de 70 %, 15 % y 15 %), dejando algunas fotos sin usar entre bloques. Las tres particiones comparten entonces luz, fondo y ropa.
+
 ```powershell
 python scripts/dividir_fotos.py --fotos data/fotos/ana_1_fotos --persona ana --sesion 1
 ```
 
+### Dataset del modelo final
+
+Tres personas tienen dos grabaciones y una persona tiene una sola. Cada grabación se dividió en bloques y las particiones se reunieron en `data/dataset_combinado2/`. En `train/` se tomó una de cada dos fotos de quienes tienen dos grabaciones, para que las cuatro personas tengan una cantidad parecida.
+
 ## Entrenar
+
+El modelo final se entrena y evalúa en `notebooks/entrenamiento.ipynb`, que lo guarda en `models/modelo.pt`. También se puede entrenar desde un script:
 
 ```powershell
 python scripts/entrenar.py
 ```
 
-El programa muestra el hardware detectado (GPU o procesador) y pregunta si continuar o cancelar. Usa las carpetas `train/` y `val/`, calibra el umbral con `data/desconocidos/` y guarda el modelo en `models/modelo.pt`. El conjunto `test/` no se usa en este paso.
+El programa muestra el hardware detectado (GPU o procesador) y pregunta si continuar o cancelar. Usa las carpetas `train/` y `val/` de `data/dataset/` (u otra indicada con `--datos`), calibra el umbral con `data/desconocidos/` y guarda el modelo en `models/modelo.pt`, reemplazando el que exista. El conjunto `test/` no se usa en este paso.
 
 Los parámetros están en la sección `entrenamiento` de `config.yaml` y varios se pueden cambiar al ejecutar:
 
 ```powershell
 python scripts/entrenar.py --arquitectura efficientnet_b0 --salida models/exp_efficientnet.pt
+```
+
+Para repetir la configuración final sin reemplazar el modelo del notebook:
+
+```powershell
+python scripts/entrenar.py --datos data/dataset_combinado2 --epocas 20 --paciencia 8 --lr-cabeza 0.0005 --lr-backbone 0.0003 --dropout 0.3 --salida models/prueba/modelo.pt
 ```
 
 ### En Google Colab
@@ -160,7 +218,14 @@ _enlace pendiente_
 
 ## Limitaciones conocidas
 
-- Cada persona tiene una sola grabación, dividida en bloques consecutivos. Entrenamiento, validación y prueba comparten luz, fondo y ropa, así que las métricas pueden ser optimistas y el reconocimiento puede empeorar en otras condiciones.
+- La división es por bloques dentro de cada grabación y no por sesiones distintas. Entrenamiento, validación y prueba comparten luz, fondo y ropa, así que las métricas son optimistas.
+- El reconocimiento depende de que las condiciones se parezcan a las grabadas. En pruebas fuera del notebook, los modelos entrenados con una sola grabación por persona reconocieron entre 0 % y 6 % de las imágenes de una grabación nueva de la misma persona.
+- Una persona tiene una sola grabación, y las grabaciones nuevas de las demás se hicieron en un mismo lugar.
+- Grad-CAM muestra que en algunos casos el modelo se apoya en la ropa más que en el rostro.
+- Las inclinaciones fuertes de la cabeza y la poca luz pueden hacer que una persona registrada aparezca como "Desconocido".
+- El umbral se calibró y se evaluó con los mismos 33 rostros desconocidos, tomados con celular.
+- No distingue un rostro real de una foto mostrada a la cámara.
+- Para registrar a una persona nueva hay que entrenar de nuevo.
 
 ## Nota de privacidad
 
