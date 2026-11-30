@@ -142,7 +142,7 @@ python scripts/entrenar.py --arquitectura efficientnet_b0 --salida models/exp_ef
 
 ### En Google Colab
 
-1. Subir a Google Drive una carpeta `reconocimiento_personas` que contenga `dataset/` (con `train/`, `val/` y `test/`) y `desconocidos/`.
+1. Subir a Google Drive una carpeta `reconocimiento_personas` que contenga `dataset_combinado2/` (con `train/`, `val/` y `test/`) y `desconocidos/`.
 2. Abrir `notebooks/entrenamiento.ipynb` en Colab y activar la GPU en "Entorno de ejecución", "Cambiar tipo de entorno de ejecución".
 3. Ejecutar todas las celdas. El modelo queda en la misma carpeta de Drive como `modelo.pt`.
 
