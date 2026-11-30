@@ -1,7 +1,5 @@
 # Reconocimiento de personas en video en vivo
 
-> Proyecto en construcción.
-
 ## Descripción
 
 Aplicación que detecta los rostros del video de una cámara e identifica a qué integrante del equipo pertenece cada uno, o indica «Desconocido» si no está registrado. Usa un modelo preentrenado ajustado mediante fine-tuning y una ventana de OpenCV que muestra el video en vivo.
