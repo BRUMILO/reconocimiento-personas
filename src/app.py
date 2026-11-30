@@ -3,10 +3,10 @@
 Ejecutar desde la raíz del proyecto:
     python src/app.py
 
-Se cambia de cámara con un clic en su botón o con la tecla de su número.
-Se cambia de modelo con un clic en su botón o con la tecla "m". Aparecen todos los
+En el panel lateral se elige el modelo y la cámara con un clic. Aparecen todos los
 archivos .pt de la carpeta models/.
-Salir con la tecla "q", con Esc o cerrando la ventana.
+Teclas: número de la cámara, "m" cambia de modelo, "h" oculta el panel, "f" pantalla
+completa. Salir con "q", cerrando la ventana o con Esc (que antes sale de pantalla completa).
 Si todavía no hay un modelo entrenado, solo detecta los rostros.
 """
 
@@ -18,17 +18,16 @@ from collections import deque
 from pathlib import Path
 
 import cv2
-import numpy as np
 
 from configuracion import cargar_configuracion, ruta_proyecto
 from detector import DetectorRostros
-from reconocedor import DESCONOCIDO, Reconocedor
+from interfaz import Estado, Interfaz
+from reconocedor import Reconocedor
 
 VENTANA = "Reconocimiento de personas"
 
-# Colores en formato BGR
+# Colores en formato BGR para la ventana de captura de fotos
 VERDE = (0, 160, 0)
-ROJO = (0, 0, 220)
 NARANJA = (0, 140, 255)
 BLANCO = (255, 255, 255)
 NEGRO = (0, 0, 0)
@@ -146,12 +145,6 @@ def contiene(caja, punto) -> bool:
     return x <= punto[0] <= x + ancho and y <= punto[1] <= y + alto
 
 
-def botones_camara(camaras: list[int], alto: int) -> dict[int, tuple[int, int, int, int]]:
-    """Caja de cada botón de cámara, en fila en la parte inferior de la imagen."""
-    return {camara: (10 + posicion * 124, alto - 55, 114, 40)
-            for posicion, camara in enumerate(camaras)}
-
-
 def cambiar_camara(captura, indice: int, elegida: int, config):
     """Pasa a la cámara elegida. Si no entrega imagen, se mantiene la actual.
 
@@ -169,16 +162,6 @@ def cambiar_camara(captura, indice: int, elegida: int, config):
     captura.release()
     print(f"Cámara seleccionada: {elegida}")
     return nueva, elegida
-
-
-def botones_modelo(nombres: list[str], alto: int) -> dict[str, tuple[int, int, int, int]]:
-    """Caja de cada botón de modelo, en fila sobre los botones de cámara."""
-    cajas, x = {}, 10
-    for nombre in nombres:
-        (ancho, _), _ = cv2.getTextSize(texto_ascii(nombre), cv2.FONT_HERSHEY_SIMPLEX, 0.6, 2)
-        cajas[nombre] = (x, alto - 105, ancho + 24, 40)
-        x += ancho + 34
-    return cajas
 
 
 def cambiar_modelo(reconocedor, actual: str, elegido: str, modelos: dict, args, config):
@@ -210,27 +193,32 @@ def dibujar_texto(imagen, texto, posicion, color_fondo, escala=0.7):
                 BLANCO, 2, cv2.LINE_AA)
 
 
-def procesar_fotograma(fotograma, detector, reconocedor) -> list[tuple[str, float | None]]:
-    """Detecta, reconoce y dibuja los rostros sobre el fotograma.
+def procesar_fotograma(fotograma, detector, reconocedor) -> list[tuple]:
+    """Detecta y reconoce los rostros, sin dibujar sobre el fotograma.
 
-    Devuelve la lista de (nombre, confianza) encontrada.
+    Devuelve una lista de ((x, y, ancho, alto), nombre, confianza). Sin modelo,
+    la confianza es None.
     """
     cajas = detector.detectar(fotograma)
     if reconocedor is None:
         resultados = [("Rostro", None)] * len(cajas)
     else:
-        # Todos los recortes se toman antes de dibujar, para no ensuciarlos
         resultados = reconocedor.predecir_varios([detector.recortar(fotograma, c) for c in cajas])
+    return [(caja, nombre, confianza) for caja, (nombre, confianza) in zip(cajas, resultados)]
 
-    for (x, y, ancho, alto), (nombre, confianza) in zip(cajas, resultados):
-        if confianza is None:
-            color, etiqueta = NARANJA, nombre
-        else:
-            color = ROJO if nombre == DESCONOCIDO else VERDE
-            etiqueta = f"{nombre} {confianza:.0%}"
-        cv2.rectangle(fotograma, (x, y), (x + ancho, y + alto), color, 2)
-        dibujar_texto(fotograma, etiqueta, (x, y), color)
-    return resultados
+
+def tamano_ventana(anterior: tuple[int, int]) -> tuple[int, int]:
+    """Tamaño actual del área de dibujo. Si la ventana está minimizada, se conserva el anterior."""
+    try:
+        _, _, ancho, alto = cv2.getWindowImageRect(VENTANA)
+    except cv2.error:
+        return anterior
+    return (ancho, alto) if ancho >= 320 and alto >= 240 else anterior
+
+
+def poner_pantalla_completa(activar: bool):
+    cv2.setWindowProperty(VENTANA, cv2.WND_PROP_FULLSCREEN,
+                          cv2.WINDOW_FULLSCREEN if activar else cv2.WINDOW_NORMAL)
 
 
 def main(argumentos=None):
@@ -253,64 +241,86 @@ def main(argumentos=None):
             print(f"AVISO: no se encontró la cámara {pedida}, se usa la {indice}.")
         captura = abrir_camara(indice, config)
         print(f"Cámaras disponibles: {', '.join(map(str, camaras))} | en uso: {indice}")
-    estado = "SIN MODELO: solo deteccion" if reconocedor is None else str(reconocedor.dispositivo).upper()
 
+    interfaz = Interfaz()
     tiempos = deque(maxlen=30)   # para promediar los FPS de los últimos cuadros
     total, inicio = 0, time.perf_counter()
     clics = []
+    tamano, completa = (1280, 720), False
 
-    def al_hacer_clic(evento, x, y, *_):
+    def al_usar_raton(evento, x, y, banderas, *_):
         if evento == cv2.EVENT_LBUTTONDOWN:
             clics.append((x, y))
+        elif evento == cv2.EVENT_MOUSEMOVE:
+            interfaz.mover_raton((x, y))
+        elif evento == cv2.EVENT_MOUSEWHEEL:
+            interfaz.desplazar(-1 if banderas > 0 else 1)
 
     try:
-        cv2.namedWindow(VENTANA, cv2.WINDOW_AUTOSIZE)
-        cv2.setMouseCallback(VENTANA, al_hacer_clic)
+        # Ventana de tamaño libre: el contenido se compone a su medida
+        cv2.namedWindow(VENTANA, cv2.WINDOW_NORMAL | cv2.WINDOW_FREERATIO)
+        cv2.resizeWindow(VENTANA, *tamano)
+        cv2.setMouseCallback(VENTANA, al_usar_raton)
         while True:
             correcto, fotograma = captura.read()
+            rostros, fps = [], 0.0
             if correcto:
-                procesar_fotograma(fotograma, detector, reconocedor)
+                rostros = procesar_fotograma(fotograma, detector, reconocedor)
                 total += 1
                 tiempos.append(time.perf_counter())
-                fps = (len(tiempos) - 1) / (tiempos[-1] - tiempos[0]) if len(tiempos) > 1 else 0.0
-                dibujar_texto(fotograma, f"FPS: {fps:.1f} | {estado}", (10, 40), NEGRO)
-                if reconocedor is not None:
-                    dibujar_texto(fotograma, f"Modelo: {modelo} | umbral {reconocedor.umbral:.2f}",
-                                  (10, 75), NEGRO)
+                if len(tiempos) > 1:
+                    fps = (len(tiempos) - 1) / (tiempos[-1] - tiempos[0])
             elif args.video:
                 break
-            else:
-                fotograma = np.zeros((480, 640, 3), np.uint8)
-                dibujar_texto(fotograma, "Sin senal, elige otra camara", (10, 40), NARANJA)
 
-            # Los botones se dibujan al final para que no salgan en los recortes
-            cajas = botones_camara(camaras, fotograma.shape[0])
-            for camara, caja in cajas.items():
-                dibujar_boton(fotograma, caja, f"Camara {camara}", NARANJA if camara == indice else GRIS)
-            cajas_modelo = botones_modelo(list(modelos), fotograma.shape[0])
-            for nombre, caja in cajas_modelo.items():
-                dibujar_boton(fotograma, caja, texto_ascii(nombre), NARANJA if nombre == modelo else GRIS)
+            estado = Estado(
+                fps=fps,
+                dispositivo="Sin modelo" if reconocedor is None else str(reconocedor.dispositivo).upper(),
+                modelos=tuple(modelos), modelo=modelo,
+                umbral=None if reconocedor is None else reconocedor.umbral,
+                camaras=tuple(camaras), camara=indice, pantalla_completa=completa)
+            tamano = tamano_ventana(tamano)
+            cv2.imshow(VENTANA, interfaz.componer(*tamano, fotograma if correcto else None, rostros, estado))
 
-            cv2.imshow(VENTANA, fotograma)
             tecla = cv2.waitKey(1 if correcto else 30) & 0xFF
-            if tecla in (ord("q"), 27) or cv2.getWindowProperty(VENTANA, cv2.WND_PROP_VISIBLE) < 1:
+            if tecla == ord("q") or (tecla == 27 and not completa):
+                break
+            if cv2.getWindowProperty(VENTANA, cv2.WND_PROP_VISIBLE) < 1:
                 break
 
-            elegida = next((c for c in camaras if tecla == ord(str(c))), None)
-            elegido = None
+            acciones = []
             if tecla == ord("m") and modelos:   # pasa al siguiente modelo de la lista
                 nombres = list(modelos)
-                elegido = nombres[(nombres.index(modelo) + 1) % len(nombres)]
+                acciones.append(("modelo", nombres[(nombres.index(modelo) + 1) % len(nombres)]))
+            elif tecla == ord("h"):
+                acciones.append(("panel", None))
+            elif tecla == ord("f") or tecla == 27:
+                acciones.append(("pantalla", None))
+            else:
+                acciones += [("camara", c) for c in camaras if tecla == ord(str(c))]
             while clics:
-                punto = clics.pop(0)
-                elegida = next((c for c, caja in cajas.items() if contiene(caja, punto)), elegida)
-                elegido = next((n for n, caja in cajas_modelo.items() if contiene(caja, punto)), elegido)
-            if elegida is not None and elegida != indice:
-                captura, indice = cambiar_camara(captura, indice, elegida, config)
-                tiempos.clear()   # el tiempo del cambio no cuenta en los FPS
-            if elegido is not None and elegido != modelo:
-                reconocedor, modelo = cambiar_modelo(reconocedor, modelo, elegido, modelos, args, config)
-                tiempos.clear()
+                pulsado = interfaz.accion(clics.pop(0))
+                if pulsado:
+                    acciones.append(pulsado)
+
+            for accion, valor in acciones:
+                if accion == "camara" and valor != indice:
+                    captura, indice = cambiar_camara(captura, indice, valor, config)
+                    if indice != valor:
+                        interfaz.avisar(f"La cámara {valor} no entrega imagen")
+                    tiempos.clear()   # el tiempo del cambio no cuenta en los FPS
+                elif accion == "modelo" and valor != modelo:
+                    reconocedor, modelo = cambiar_modelo(reconocedor, modelo, valor, modelos, args, config)
+                    if modelo != valor:
+                        interfaz.avisar(f"No se pudo cargar el modelo {valor}")
+                    tiempos.clear()
+                elif accion == "panel":
+                    interfaz.alternar_panel()
+                elif accion == "pantalla":
+                    completa = not completa
+                    poner_pantalla_completa(completa)
+                elif accion == "desplazar":
+                    interfaz.desplazar(valor)
     finally:
         captura.release()
         cv2.destroyAllWindows()
