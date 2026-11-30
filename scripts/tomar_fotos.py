@@ -20,7 +20,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from app import BLANCO, NARANJA, NEGRO, VERDE, abrir_fuente, dibujar_texto  # noqa: E402
+from app import (GRIS, NARANJA, NEGRO, VERDE, abrir_camara, buscar_camaras, contiene,  # noqa: E402
+                 dibujar_boton, dibujar_texto)
 from capturar_rostros import guardar_jpg  # noqa: E402
 from configuracion import cargar_configuracion, ruta_proyecto  # noqa: E402
 
@@ -29,8 +30,6 @@ INTERVALO = 1.0       # segundos entre fotos
 CUENTA_REGRESIVA = 3  # segundos de preparación antes de la primera foto
 AVISO_FOTO = 0.3      # segundos que se resalta cada foto tomada
 AVISO_FINAL = 3       # segundos que se muestra el mensaje final
-MAXIMO_CAMARAS = 5    # índices de cámara que se revisan (0 a 4)
-GRIS = (90, 90, 90)
 
 
 def leer_argumentos(argumentos=None):
@@ -50,39 +49,6 @@ def leer_argumentos(argumentos=None):
     if args.cantidad < 1:
         parser.error("--cantidad debe ser 1 o mayor")
     return args
-
-
-def buscar_camaras() -> list[int]:
-    """Devuelve los índices de las cámaras que se pueden abrir."""
-    backend = cv2.CAP_DSHOW if sys.platform == "win32" else cv2.CAP_ANY
-    encontradas = []
-    for indice in range(MAXIMO_CAMARAS):
-        captura = cv2.VideoCapture(indice, backend)
-        if captura.isOpened():
-            encontradas.append(indice)
-        captura.release()
-    return encontradas
-
-
-def abrir_camara(indice: int, config) -> cv2.VideoCapture:
-    """Abre la cámara indicada con la resolución de config.yaml."""
-    return abrir_fuente(argparse.Namespace(video=None, camara=indice), config)
-
-
-def dibujar_boton(imagen, caja, texto: str, color):
-    """Dibuja un botón con el texto centrado."""
-    x, y, ancho, alto = caja
-    cv2.rectangle(imagen, (x, y), (x + ancho, y + alto), color, cv2.FILLED)
-    cv2.rectangle(imagen, (x, y), (x + ancho, y + alto), BLANCO, 2)
-    (ancho_texto, alto_texto), _ = cv2.getTextSize(texto, cv2.FONT_HERSHEY_SIMPLEX, 0.6, 2)
-    posicion = (x + (ancho - ancho_texto) // 2, y + (alto + alto_texto) // 2)
-    cv2.putText(imagen, texto, posicion, cv2.FONT_HERSHEY_SIMPLEX, 0.6, BLANCO, 2, cv2.LINE_AA)
-
-
-def contiene(caja, punto) -> bool:
-    """Indica si el punto está dentro de la caja (x, y, ancho, alto)."""
-    x, y, ancho, alto = caja
-    return x <= punto[0] <= x + ancho and y <= punto[1] <= y + alto
 
 
 def elegir_camara(captura, indice: int, camaras: list[int], config):

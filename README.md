@@ -93,7 +93,7 @@ Requisitos: Python 3.12 y una cámara web. Comandos para PowerShell, desde la ra
    python src/app.py
    ```
 
-   Si no hay un modelo en `models/modelo.pt`, la aplicación solo detecta los rostros.
+   Si hay varias cámaras conectadas, se cambia con un clic en los botones inferiores o con la tecla del número de la cámara. Todos los archivos `.pt` de `models/` aparecen como botones sobre los de las cámaras y se cambia entre ellos con un clic o con la tecla `m`. Empieza con `models/modelo.pt` y, si no existe, con el primero de la lista. Sin ningún modelo, la aplicación solo detecta los rostros.
 
 ## Crear el dataset
 

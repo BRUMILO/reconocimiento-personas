@@ -38,6 +38,8 @@ entrenamiento:
   weight_decay: 0.0001
   scheduler: onecycle               # onecycle | cosine | none
   aumentos: true
+  brillo: 0.3
+  contraste: 0.3
   suavizado_etiquetas: 0.1
   dropout: 0.2
   # Rapidez con que las capas BatchNorm que se entrenan adoptan las estadísticas de los datos.

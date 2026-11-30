@@ -20,7 +20,8 @@ MEDIA = [0.485, 0.456, 0.406]
 DESVIACION = [0.229, 0.224, 0.225]
 
 
-def construir_transformaciones(tamano: int = 224, aumentos: bool = True):
+def construir_transformaciones(tamano: int = 224, aumentos: bool = True,
+                               brillo: float = 0.3, contraste: float = 0.3):
     """Devuelve las transformaciones (entrenamiento, evaluación).
 
     La de evaluación es determinista: se usa en validación, prueba y en la aplicación.
@@ -37,7 +38,7 @@ def construir_transformaciones(tamano: int = 224, aumentos: bool = True):
     entrenamiento = T.Compose([
         T.RandomResizedCrop(tamano, scale=(0.6, 1.0)),  # distintos encuadres del detector
         T.RandomHorizontalFlip(),                       # un rostro en espejo sigue siendo válido
-        T.ColorJitter(0.3, 0.3, 0.3),                   # cambios de iluminación y de cámara
+        T.ColorJitter(brillo, contraste, 0.3),          # cambios de iluminación y de cámara
         T.RandomRotation(10),                           # inclinaciones leves de la cabeza
         T.ToTensor(),
         T.Normalize(MEDIA, DESVIACION),

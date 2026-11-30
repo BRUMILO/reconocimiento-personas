@@ -55,6 +55,10 @@ def leer_argumentos(config: dict, argumentos=None):
     parser.add_argument("--dropout", type=float, default=base["dropout"])
     parser.add_argument("--suavizado-etiquetas", type=float, default=base["suavizado_etiquetas"])
     parser.add_argument("--sin-aumentos", dest="aumentos", action="store_false", default=base["aumentos"])
+    parser.add_argument("--brillo", type=float, default=base["brillo"],
+                        help="Variación de brillo en el aumento de datos")
+    parser.add_argument("--contraste", type=float, default=base["contraste"],
+                        help="Variación de contraste en el aumento de datos")
     parser.add_argument("--datos", default=config["datos"]["dataset"], help="Carpeta con train/ y val/")
     parser.add_argument("--salida", default=config["modelo"]["ruta"], help="Archivo .pt a guardar")
 
@@ -315,7 +319,8 @@ def main(argumentos=None):
     fijar_semilla(args.semilla)
     dispositivo = info["dispositivo"]
 
-    tf_train, tf_eval = construir_transformaciones(args.tamano_imagen, args.aumentos)
+    tf_train, tf_eval = construir_transformaciones(args.tamano_imagen, args.aumentos,
+                                                   args.brillo, args.contraste)
     datos_train = datasets.ImageFolder(dataset / "train", transform=tf_train)
     datos_val = datasets.ImageFolder(dataset / "val", transform=tf_eval)
     opciones = dict(num_workers=args.trabajadores, pin_memory=dispositivo.type == "cuda",
