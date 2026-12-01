@@ -1,13 +1,11 @@
 # Parámetros configurables del proyecto.
 
 datos:
-  dataset: data/dataset            # contiene train/ val/ test/, una carpeta por persona
-  desconocidos: data/desconocidos  # rostros de personas NO registradas
+  dataset: data/dataset
+  desconocidos: data/desconocidos
 
 modelo:
   ruta: models/modelo.pt
-  # Confianza mínima para aceptar una identidad; por debajo se muestra "Desconocido".
-  # null = usar el umbral guardado dentro del modelo al entrenar.
   umbral: null
 
 camara:
@@ -17,35 +15,28 @@ camara:
 
 detector:
   confianza_minima: 0.5
-  # Margen añadido alrededor de la caja del rostro (proporción de su tamaño).
-  # Debe ser el mismo al armar el dataset y al ejecutar la aplicación.
   margen: 0.2
-  # 0 = solo rostros cercanos (menos de 2 m); 1 = también lejanos (hasta 5 m).
   alcance: 1
-  # Se descartan los rostros cuyo lado mida menos de estos píxeles.
   tamano_minimo: 40
 
 entrenamiento:
   arquitectura: mobilenet_v3_large  # resnet18 | resnet50 | mobilenet_v3_large | efficientnet_b0 | convnext_tiny
-  estrategia: partial               # feature_extraction | partial | full
+  estrategia: partial
   epocas: 10
-  paciencia: 4                      # early stopping: épocas sin mejorar antes de detenerse
+  paciencia: 4
   tamano_lote: 32
   tamano_imagen: 224
-  optimizador: adamw                # adamw | sgd
+  optimizador: adamw
   lr_cabeza: 0.001
   lr_backbone: 0.0001
   weight_decay: 0.0001
-  scheduler: onecycle               # onecycle | cosine | none
+  scheduler: onecycle
   aumentos: true
   brillo: 0.3
   contraste: 0.3
   suavizado_etiquetas: 0.1
   dropout: 0.2
-  # Rapidez con que las capas BatchNorm que se entrenan adoptan las estadísticas de los datos.
-  # MobileNetV3 trae 0.01, demasiado lento con pocas imágenes. null = valor original del modelo.
   momento_batchnorm: 0.1
   semilla: 42
-  trabajadores: 2                   # procesos que cargan imágenes en paralelo
-  # Umbral que se guarda si no hay rostros desconocidos con los que calibrarlo.
+  trabajadores: 2
   umbral_por_defecto: 0.8
