@@ -46,12 +46,11 @@ reconocimiento-personas/
 │   ├── capturar_rostros.py # extracción de rostros desde video o fotos
 │   ├── dividir_fotos.py    # división de una grabación en bloques
 │   └── entrenar.py         # entrenamiento local con GPU o CPU
-├── models/                 # aquí se coloca el modelo (no se sube)
-└── data/                   # dataset local (no se sube)
+├── models/                 # aquí se coloca el modelo
+└── data/                   # dataset local
     ├── videos/
     ├── fotos/
     ├── dataset/            # train/ val/ test/, una carpeta por persona
-    ├── dataset_combinado2/ # dataset del modelo final
     └── desconocidos/
 ```
 
@@ -82,7 +81,7 @@ Se usaron 4 personas registradas (613 imágenes de entrenamiento, 229 de validac
 | E4 | EfficientNet-B0 | 100 % | 0.368 |
 | C1, el final | Más épocas, otros learning rate y más dropout | 100 % | 0.356 |
 
-C1 y E2 empatan en validación. Se eligió C1 por su comportamiento en las pruebas en vivo, como se explica en el notebook.
+C1 y E2 empatan en validación. Se eligió C1 por su comportamiento en las pruebas en vivo.
 
 ### Resultado final
 
@@ -124,7 +123,7 @@ Requisitos: Python 3.12 y una cámara web. Comandos para PowerShell, desde la ra
    pip install -r requirements.txt
    ```
 
-5. Descargar el modelo (ver [Modelo entrenado](#modelo-entrenado)).
+5. Descargar o entrenar un modelo.
 
 6. Ejecutar la aplicación (se cierra con la tecla `q` o `Esc`):
 
@@ -166,7 +165,7 @@ Los nombres se escriben sin tildes ni `ñ`. Con `--cada N` se analiza 1 de cada 
 
 ### Dividir fotos
 
-Cuando una sola grabación debe repartirse entre las tres particiones, sus fotos se dividen en bloques consecutivos (cerca de 70 %, 15 % y 15 %), dejando algunas fotos sin usar entre bloques. Las tres particiones comparten entonces luz, fondo y ropa.
+Cuando una sola grabación debe repartirse entre las tres particiones, sus fotos se dividen en bloques consecutivos (cerca de 70 %, 15 % y 15 %), dejando algunas fotos sin usar entre bloques.
 
 ```powershell
 python scripts/dividir_fotos.py --fotos data/fotos/ana_1_fotos --persona ana --sesion 1
@@ -174,7 +173,7 @@ python scripts/dividir_fotos.py --fotos data/fotos/ana_1_fotos --persona ana --s
 
 ### Dataset del modelo final
 
-Tres personas tienen dos grabaciones y una persona tiene una sola. Cada grabación se dividió en bloques y las particiones se reunieron en `data/dataset_combinado2/`. En `train/` se tomó una de cada dos fotos de quienes tienen dos grabaciones, para que las cuatro personas tengan una cantidad parecida.
+Tres personas tienen dos grabaciones y una persona tiene una sola. Cada grabación se dividió en bloques y las particiones se reunieron en `data/dataset_combinado/`. En `train/` se tomó una de cada dos fotos de quienes tienen dos grabaciones, para que las cuatro personas tengan una cantidad parecida.
 
 ## Entrenar
 
@@ -204,17 +203,10 @@ python scripts/entrenar.py --datos data/dataset_combinado2 --epocas 20 --pacienc
 2. Abrir `notebooks/entrenamiento.ipynb` en Colab y activar la GPU en "Entorno de ejecución", "Cambiar tipo de entorno de ejecución".
 3. Ejecutar todas las celdas. El modelo queda en la misma carpeta de Drive como `modelo.pt`.
 
-## Modelo entrenado
-
-El modelo no está en el repositorio. Descargar `modelo.pt` desde la carpeta de Drive compartida con el docente (_enlace pendiente_) y colocarlo en `models/modelo.pt`.
-
 ## Configuración
 
 La ruta del modelo, el umbral, la cámara, el detector y el entrenamiento se cambian en `config.yaml`. La aplicación también acepta `--modelo`, `--umbral`, `--camara` y `--video`.
 
-## Video demostrativo
-
-_enlace pendiente_
 
 ## Limitaciones conocidas
 
@@ -229,4 +221,4 @@ _enlace pendiente_
 
 ## Nota de privacidad
 
-Los rostros son datos biométricos, considerados datos sensibles por la Ley Orgánica de Protección de Datos Personales del Ecuador. Las imágenes se usan únicamente con fines académicos, con el consentimiento informado de cada persona, y se eliminarán al cierre del periodo. El dataset, el modelo entrenado y los consentimientos no se publican en este repositorio.
+Los rostros son datos biométricos, considerados datos sensibles por la Ley Orgánica de Protección de Datos Personales del Ecuador. Las imágenes se usan únicamente con fines académicos, con el consentimiento informado de cada persona. El dataset, el modelo entrenado y los consentimientos no se publican en este repositorio.
