@@ -4,7 +4,7 @@
 
 Aplicación que detecta los rostros del video de una cámara e identifica a qué persona registrada pertenece cada uno, o indica "Desconocido" si no está registrada. Usa un modelo preentrenado ajustado mediante fine-tuning y una ventana de OpenCV que muestra el video en vivo.
 
-Asignatura: Análisis, Procesamiento y Aplicación de IA · Séptimo A · PUCE Sede Ambato  
+Asignatura: Análisis, Procesamiento y Aplicación de IA · Séptimo A · PUCE Sede Ambato
 Docente: Ing. Alex Mora Parra, Mgtr.
 
 ## Integrantes
@@ -58,40 +58,40 @@ reconocimiento-personas/
 
 El modelo final es MobileNetV3-Large preentrenado en ImageNet, con fine-tuning parcial y una cabeza nueva de 4 salidas (4 207 156 parámetros, de los cuales 3 414 668 se entrenan). Se eligió por su bajo costo, porque cada rostro de cada fotograma pasa por el modelo.
 
-| Parámetro | Valor |
-|---|---|
-| Entrada | 224 x 224 con la normalización de ImageNet |
+| Parámetro                     | Valor                                                                 |
+| ------------------------------ | --------------------------------------------------------------------- |
+| Entrada                        | 224 x 224 con la normalización de ImageNet                           |
 | Aumento, solo en entrenamiento | Recorte aleatorio, espejo, brillo, contraste, saturación y rotación |
-| Épocas | Máximo 20, con early stopping de paciencia 8 |
-| Learning rate | 0.0005 en la cabeza y 0.0003 en el backbone |
-| Optimizador y scheduler | AdamW (weight decay 0.0001) y OneCycle |
-| Regularización | Dropout 0.3 y label smoothing 0.1 |
-| Tamaño de lote | 32 |
+| Épocas                        | Máximo 20, con early stopping de paciencia 8                         |
+| Learning rate                  | 0.0005 en la cabeza y 0.0003 en el backbone                           |
+| Optimizador y scheduler        | AdamW (weight decay 0.0001) y OneCycle                                |
+| Regularización                | Dropout 0.3 y label smoothing 0.1                                     |
+| Tamaño de lote                | 32                                                                    |
 
 Se usaron 4 personas registradas (613 imágenes de entrenamiento, 229 de validación y 231 de prueba) y 33 rostros de 6 personas no registradas.
 
 ### Experimentos en validación
 
-| Experimento | Qué cambia | Exactitud | Pérdida |
-|---|---|---|---|
-| Base | Línea base | 99.6 % | 0.368 |
-| E1 | Solo se entrena la cabeza | 99.1 % | 0.382 |
-| E2 | Learning rate del backbone 0.001 | 100 % | 0.356 |
-| E3 | Sin aumento de datos | 99.6 % | 0.373 |
-| E4 | EfficientNet-B0 | 100 % | 0.368 |
-| C1, el final | Más épocas, otros learning rate y más dropout | 100 % | 0.356 |
+| Experimento  | Qué cambia                                      | Exactitud | Pérdida |
+| ------------ | ------------------------------------------------ | --------- | -------- |
+| Base         | Línea base                                      | 99.6 %    | 0.368    |
+| E1           | Solo se entrena la cabeza                        | 99.1 %    | 0.382    |
+| E2           | Learning rate del backbone 0.001                 | 100 %     | 0.356    |
+| E3           | Sin aumento de datos                             | 99.6 %    | 0.373    |
+| E4           | EfficientNet-B0                                  | 100 %     | 0.368    |
+| C1, el final | Más épocas, otros learning rate y más dropout | 100 %     | 0.356    |
 
 C1 y E2 empatan en validación. Se eligió C1 por su comportamiento en las pruebas en vivo.
 
 ### Resultado final
 
-| Medida | Valor |
-|---|---|
-| Personas confundidas en prueba | Ninguna en 231 imágenes |
-| Umbral de "Desconocido" | 0.80 |
-| Registrados rechazados | 0.4 % en validación y 0.9 % en prueba |
-| Desconocidos aceptados | 0 de 33 |
-| Velocidad de la aplicación | Entre 25 y 30 FPS a 1280 x 720 con una RTX 3070 Laptop |
+| Medida                         | Valor                                                  |
+| ------------------------------ | ------------------------------------------------------ |
+| Personas confundidas en prueba | Ninguna en 231 imágenes                               |
+| Umbral de "Desconocido"        | 0.80                                                   |
+| Registrados rechazados         | 0.4 % en validación y 0.9 % en prueba                 |
+| Desconocidos aceptados         | 0 de 33                                                |
+| Velocidad de la aplicación    | Entre 25 y 30 FPS a 1280 x 720 con una RTX 3070 Laptop |
 
 Estas cifras son optimistas por las razones descritas en [Limitaciones conocidas](#limitaciones-conocidas).
 
@@ -104,27 +104,22 @@ Requisitos: Python 3.12 y una cámara web. Comandos para PowerShell, desde la ra
    ```powershell
    py -3.12 -m venv .venv
    ```
-
 2. Activarlo:
 
    ```powershell
    .\.venv\Scripts\Activate.ps1
    ```
-
 3. Solo con tarjeta NVIDIA: instalar primero PyTorch con CUDA (descarga de unos 3,3 GB):
 
    ```powershell
    pip install -r requirements-cuda.txt
    ```
-
 4. Instalar las dependencias:
 
    ```powershell
    pip install -r requirements.txt
    ```
-
 5. Descargar o entrenar un modelo.
-
 6. Ejecutar la aplicación (se cierra con la tecla `q` o `Esc`):
 
    ```powershell
@@ -207,11 +202,11 @@ python scripts/entrenar.py --datos data/dataset_combinado2 --epocas 20 --pacienc
 
 La ruta del modelo, el umbral, la cámara, el detector y el entrenamiento se cambian en `config.yaml`. La aplicación también acepta `--modelo`, `--umbral`, `--camara` y `--video`.
 
-
 ## Limitaciones conocidas
 
 - La división es por bloques dentro de cada grabación y no por sesiones distintas. Entrenamiento, validación y prueba comparten luz, fondo y ropa, así que las métricas son optimistas.
 - El reconocimiento depende de que las condiciones se parezcan a las grabadas. En pruebas fuera del notebook, los modelos entrenados con una sola grabación por persona reconocieron entre 0 % y 6 % de las imágenes de una grabación nueva de la misma persona.
+- Los datos tienen poca variedad. Las fotos de cada grabación se tomaron seguidas y comparten ropa, fondo y luz, así que muchas son casi iguales.
 - Una persona tiene una sola grabación, y las grabaciones nuevas de las demás se hicieron en un mismo lugar.
 - Grad-CAM muestra que en algunos casos el modelo se apoya en la ropa más que en el rostro.
 - Las inclinaciones fuertes de la cabeza y la poca luz pueden hacer que una persona registrada aparezca como "Desconocido".
@@ -222,3 +217,17 @@ La ruta del modelo, el umbral, la cámara, el detector y el entrenamiento se cam
 ## Nota de privacidad
 
 Los rostros son datos biométricos, considerados datos sensibles por la Ley Orgánica de Protección de Datos Personales del Ecuador. Las imágenes se usan únicamente con fines académicos, con el consentimiento informado de cada persona. El dataset, el modelo entrenado y los consentimientos no se publican en este repositorio.
+
+## Declaración de uso de IA
+
+Se utilizó el asistente de inteligencia artificial Claude Code (Anthropic, 2026) como herramienta de apoyo en el desarrollo del proyecto.
+
+**Alcance de uso**
+
+- **Código:** generación y revisión de la estructura del proyecto, los scripts, la aplicación (interfaz) y diseño base notebook notebook (con scripts).
+- **Documentación:** README con corrección ortográfica y de estilo.
+- **Sugerencias de mejora:** claridad, organización y calidad técnica del trabajo.
+
+**Responsabilidad del equipo**
+
+El equipo planteó el proyecto a partir de la tarea, recolectó las imágenes, probó la aplicación en vivo, decidió qué modelo usar y asume la responsabilidad del contenido presentado.
