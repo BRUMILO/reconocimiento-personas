@@ -224,7 +224,7 @@ Se utilizó el asistente de inteligencia artificial Claude Code (Anthropic, 2026
 
 **Alcance de uso**
 
-- **Código:** generación y revisión de la estructura del proyecto, los scripts, la aplicación (interfaz) y diseño base notebook notebook (con scripts).
+- **Código:** generación y revisión de la estructura del proyecto, los scripts, la aplicación (interfaz) y diseño base notebook (scripts).
 - **Documentación:** README con corrección ortográfica y de estilo.
 - **Sugerencias de mejora:** claridad, organización y calidad técnica del trabajo.
 
